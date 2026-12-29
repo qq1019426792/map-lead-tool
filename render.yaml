@@ -1,0 +1,11 @@
+services:
+  - type: web
+    name: map-lead-tool
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    autoDeploy: true
+    envVars:
+      - key: ACCESS_PASSWORD
+        sync: false
