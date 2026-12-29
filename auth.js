@@ -22,7 +22,7 @@ function isAuthed(req) {
   return cookies(req)[COOKIE] === TOKEN;
 }
 
-// 书签免密：地址里带对密码也算通过（/ ?k=密码）
+// 仅供服务端内部比对（?k= 免密入口已关闭，只在登录接口里用 PASSWORD 比对）
 function matches(p) {
   return String(p || '') === PASSWORD;
 }

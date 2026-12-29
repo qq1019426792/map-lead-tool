@@ -469,19 +469,7 @@ const server = http.createServer((req, res) => {
   const ip = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim() || req.socket.remoteAddress || '-';
 
   /* ---------- 口令闸门 ---------- */
-
-  // 书签免密：/?k=密码  直接放行并记住一年，适合存成浏览器书签
-  const qk = url.searchParams.get('k');
-  if (qk && AUTH.matches(qk)) {
-    const back = url.pathname === '/' || url.pathname === '/login.html' ? '/' : url.pathname;
-    res.writeHead(302, {
-      'Set-Cookie': AUTH.cookieHeader(req, 365),
-      Location: back,
-      'Cache-Control': 'no-store',
-    });
-    res.end();
-    return;
-  }
+  // 已取消「?k=密码」免密入口，只能走登录页
 
   // 登录：POST { password }
   if (url.pathname === '/api/login' && req.method === 'POST') {
@@ -490,7 +478,7 @@ const server = http.createServer((req, res) => {
     let body = '';
     req.on('data', (c) => {
       body += c;
-      if (body.length > 4096) req.destroy();
+      if (body.length > 1024) req.destroy();
     });
     req.on('end', () => {
       let pwd = '';
@@ -518,8 +506,10 @@ const server = http.createServer((req, res) => {
     return;
   }
 
-  // 登录页与图标放行，其余一律要口令
-  const open = url.pathname === '/login.html' || url.pathname === '/favicon.ico';
+  // 登录页与图标放行，其余一律要口令（只放行品牌图，其他图片仍需登录）
+  const PUBLIC_ASSETS = ['/logo-mark-dark.png', '/logo-mark-orig.png', '/favicon.png'];
+  const open = url.pathname === '/login.html' || url.pathname === '/favicon.ico'
+    || PUBLIC_ASSETS.indexOf(url.pathname) >= 0;
   if (!open && !AUTH.isAuthed(req)) {
     if (url.pathname.startsWith('/api/')) { json(res, 401, { ok: false, message: '未登录或登录已过期' }); return; }
     res.writeHead(302, { Location: '/login.html', 'Cache-Control': 'no-store' });
@@ -628,7 +618,7 @@ const HOST = process.env.HOST || (process.env.PORT ? '0.0.0.0' : '127.0.0.1');
 
 server.listen(PORT, HOST, () => {
   console.log('');
-  console.log('  地图商家采集器已启动');
+  console.log('  拓客雷达（安创数智）已启动');
   console.log(`  监听： ${HOST}:${PORT}`);
   console.log('  关闭此窗口即停止服务');
   console.log('');
